@@ -1,0 +1,25 @@
+# Python environment and generated files
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local application data (may contain credentials and business information)
+TASDS_DIGITAL_SYSTEM/
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+.env
+
+# Local IDE settings, exports and OS metadata
+.vscode/
+.idea/
+.coverage
+htmlcov/
+build/
+dist/
+Thumbs.db
+.DS_Store
