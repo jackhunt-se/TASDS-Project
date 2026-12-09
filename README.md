@@ -7,6 +7,12 @@
 ![SQLite](https://img.shields.io/badge/Database-SQLite-003B57?logo=sqlite&logoColor=white)
 ![Tests](https://img.shields.io/badge/Testing-unittest-238636)
 
+![Owner dashboard](docs/screenshots/dashboard.png)
+
+## Contents
+
+[Overview](#overview) · [Features](#features) · [Getting started](#getting-started) · [Architecture](#architecture) · [Refactoring case study](#refactoring-case-study) · [Testing](#testing) · [Screenshots](#screenshots)
+
 ## Overview
 
 TASDS Digital System was originally developed as an A-Level programming project to manage the day-to-day operations of an engineering business. It combines job tracking, staff scheduling, fleet management, stock control and financial records in one desktop application.
@@ -60,16 +66,7 @@ Demo mode uses a separate local `TASDS_DIGITAL_SYSTEM/demo.db` file. The seed sc
 
 The project uses a layered design: the GUI delegates to feature-specific services, which validate inputs, enforce permissions and access SQLite. Services can be tested independently of the interface.
 
-```mermaid
-flowchart TD
-    A[main.py] --> B[ui.py and dashboard]
-    B --> C[Feature views and shared components]
-    C --> D[Business services]
-    B --> E[Authentication service]
-    D --> E
-    D --> F[(SQLite)]
-    E --> F
-```
+![TASDS layered architecture](docs/architecture.svg)
 
 | File or module | Responsibility |
 | --- | --- |
@@ -80,10 +77,28 @@ flowchart TD
 | [`inventory.py`](inventory.py), [`fleet.py`](fleet.py) | Stock, engineers and vehicle services |
 | [`scheduling.py`](scheduling.py), [`payroll.py`](payroll.py) | Shift validation and pay calculations |
 | [`jobs.py`](jobs.py), [`finance.py`](finance.py) | Customer jobs and financial records |
-| `*_ui.py` | Feature-specific graphical interfaces |
+| [`inventory_ui.py`](inventory_ui.py), [`fleet_ui.py`](fleet_ui.py), [`scheduling_ui.py`](scheduling_ui.py), [`business_ui.py`](business_ui.py) | Feature-specific graphical interfaces |
 | [`database.py`](database.py), [`schema.sql`](schema.sql) | Database creation, schema and migrations |
 | [`demo_data.py`](demo_data.py) | Isolated fictional demonstration data |
 | [`tests/`](tests/) | Automated regression tests |
+
+## Refactoring case study
+
+| Original implementation | Refactored implementation |
+| --- | --- |
+| One 2,885-line script | Feature-specific services, views and a small entry point |
+| Plaintext passwords | Salted PBKDF2-HMAC-SHA256 password hashing |
+| Repeated role menus and forms | Declarative dashboard and reusable components |
+| UI callbacks performing SQL | Service methods responsible for validation and persistence |
+| Opening engineer lists could delete shifts | Non-destructive monthly scheduled pay calculation |
+| Stock update and log not protected from partial failure | Atomic transactions and rollback |
+| Hardcoded customer ID | Customer table and migrated foreign key relationships |
+| Floating-point cash calculations | Decimal arithmetic and integer-penny storage for new cash records |
+| No automated tests | Regression suite using temporary or in-memory databases |
+
+The main GUI module was reduced to 325 lines at Stage 8 (approximately 89% smaller than the original monolithic file). This compares the central file, not the entire codebase: extracted modules and tests intentionally remain part of the project.
+
+A key technical example is shift conflict detection. For two validated same-day intervals, a conflict exists when `a_start < b_end and b_start < a_end`. This permits adjacent shifts while rejecting overlapping bookings. The service rechecks conflicts inside a write transaction when saving, preventing stale availability checks from allowing a double booking.
 
 ## Testing
 
@@ -91,9 +106,9 @@ flowchart TD
 python -m unittest discover -s tests -v
 ```
 
-This includes 79 tests covering authentication, permissions, dashboard configuration, inventory, fleet, scheduling, payroll, customer migration, job transitions, finance and isolated demo creation. Tests use temporary or in-memory SQLite databases instead of the normal application database.
+The regression suite includes 79 tests covering authentication, permissions, dashboard configuration, inventory, fleet, scheduling, payroll, customer migration, job transitions, finance and isolated demo creation. Tests use temporary or in-memory SQLite databases instead of the normal application database.
 
-A GitHub Actions workflow runs the regression suite on Windows with Python 3.12 and 3.13, checks dependencies, compiles the code and checks GUI imports. Actual CI status is available in the repository's Actions tab after publication.
+A GitHub Actions workflow runs the regression suite on Windows with Python 3.12 and 3.13, checks dependencies, compiles the code and checks GUI imports. CI results are available in the repository's [Actions tab](../../actions).
 
 To check the real graphical interface on a desktop:
 
@@ -103,35 +118,49 @@ python smoke_gui.py
 
 This briefly opens the registration, login and dashboard screens using a temporary database. It is a startup smoke check, not a comprehensive GUI test suite.
 
+## Scope and limitations
+
+This is an educational desktop application, not production accounting, HR or payroll software. Pay is estimated from scheduled hours and current hourly rates, not attendance. Overnight shifts are unsupported. The simplified coursework VAT assumptions are retained. Legacy cash records, inventory prices and hourly rates still use the original floating-point fields. Local application permissions do not protect against someone with direct access to the database file. Historical customer relationships were inferred from names where the original database lacked valid links.
+
 ## Development
 
 Originally created as an A-Level project and subsequently revisited as part of my software engineering portfolio. The refactor was developed iteratively with AI assistance and local verification. The project demonstrates relational modelling, GUI development, input validation, transaction management, authentication and automated testing.
 
 ## Screenshots
 
+
 ### Log-in
-![Log-in UI](docs/screenshots/login.png)
+
+![Log-in](docs/screenshots/login.png)
 
 ### Dashboard
-![Owner Dashboard](docs/screenshots/dashboard.png)
+
+![Dashboard](docs/screenshots/dashboard.png)
 
 ### Engineer Timetable
-![Weekly Timetable](docs/screenshots/timetable.png)
+
+![Engineer Timetable](docs/screenshots/timetable.png)
 
 ### Engineers
-![Engineers List](docs/screenshots/engineers.png)
+
+![Engineers](docs/screenshots/engineers.png)
 
 ### Jobs
-![Jobs List](docs/screenshots/jobs.png)
+
+![Jobs](docs/screenshots/jobs.png)
 
 ### Materials
-![Materials Stock](docs/screenshots/materials_stock.png)
+
+![Materials](docs/screenshots/materials_stock.png)
 
 ### Parts
-![Parts Stock](docs/screenshots/parts_stock.png)
+
+![Parts](docs/screenshots/parts_stock.png)
 
 ### Stock Tracking
-![Stock Changes](docs/screenshots/stock_changes.png)
+
+![Stock Tracking](docs/screenshots/stock_changes.png)
 
 ### Cash Log
+
 ![Cash Log](docs/screenshots/cash_log.png)
